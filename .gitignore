@@ -1,0 +1,17 @@
+# AI-generated
+# Ympäristömuuttujat ja salaisuudet (Tietoturva)
+.env
+
+# Python välimuisti
+__pycache__/
+*.pyc
+*.pyo
+
+# Virtuaaliympäristöt
+venv/
+.venv/
+env/
+
+# Data ja tulokset (pidetään poissa versionhallinnasta)
+data/
+results/
