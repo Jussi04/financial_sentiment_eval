@@ -31,12 +31,15 @@ def evaluate_and_save(true_labels: list, pred_labels: list, model_name: str):
 
     labels_order = ["negative", "neutral", "positive"]
 
-    # Lasketaan metriikat
+    # Lasketaan metriikat ja tallennetaan virheet
     metrics = {
         "accuracy": accuracy_score(y_true, y_pred),
-        "precision": precision_score(y_true, y_pred, average="weighted", zero_division=0),
-        "recall": recall_score(y_true, y_pred, average="weighted", zero_division=0),
-        "f1_score": f1_score(y_true, y_pred, average="weighted", zero_division=0)
+        "precision_weighted": precision_score(y_true, y_pred, average="weighted", zero_division=0),
+        "recall_weighted": recall_score(y_true, y_pred, average="weighted", zero_division=0),
+        "f1_score_weighted": f1_score(y_true, y_pred, average="weighted", zero_division=0),
+        "f1_score_macro": f1_score(y_true, y_pred, average="macro", zero_division=0), # Lisätty macro-F1
+        "invalid_responses": errors, # Lisätty hylättyjen API-vastausten määrä
+        "total_evaluated": len(y_true) # Kuinka monta hyväksyttyä riviä arvioitiin
     }
 
     # Tulostetaan Scikit-learnin valmis raportti

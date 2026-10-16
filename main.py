@@ -1,5 +1,6 @@
 # AI-generated
 import os
+import time
 import pandas as pd
 from src.config import RESULTS_DIR, RANDOM_SEED, set_seeds
 from src.data_loader import load_and_preprocess_data
@@ -7,44 +8,82 @@ from src.models.finbert import predict_sentiment_finbert
 from src.models.gpt_client import predict_sentiment_gpt
 from src.evaluation import evaluate_and_save
 
+CHECKPOINT_FILE = os.path.join(RESULTS_DIR, "checkpoint.csv")
+SAVE_INTERVAL = 50  # Tallennetaan levylle 50 rivin välein
+
 def main():
     set_seeds()
+    os.makedirs(RESULTS_DIR, exist_ok=True)
     
-    # 1. Lataa data
-    df = load_and_preprocess_data()
+    # VAIHE 1: Datan lataus ja checkpointin hallinta
+    if os.path.exists(CHECKPOINT_FILE):
+        print(f"\nLadataan aiempi välitallennus: {CHECKPOINT_FILE}")
+        df = pd.read_csv(CHECKPOINT_FILE)
+    else:
+        df = load_and_preprocess_data()
+        # Satunnainen 1000 rivin otos
+        df = df.sample(n=1000, random_state=RANDOM_SEED).reset_index(drop=True)
+        # Alustetaan ennustesarakkeet tyhjillä arvoilla
+        df["finbert_pred"] = None
+        df["gpt_pred"] = None
+        df.to_csv(CHECKPOINT_FILE, index=False)
+        print(f"\nLuotu uusi tutkimusdatasetti ({len(df)} riviä) ja välitallennus alustettu.")
+
+    # VAIHE 2: FinBERTin testaus (Jatkettava)
+    print("\n--- Käynnistetään FinBERT luokittelu ---")
+    # Etsitään indeksit, joilta puuttuu FinBERTin ennuste
+    finbert_missing = df["finbert_pred"].isna()
     
-    # ARKKITEHTUURIVALINTA (Kehitys/Testaus): 
-    # Otetaan satunnainen 50 rivin otos testaukseen, jotta API-kustannukset/viiveet 
-    # pysyvät pieninä koodia testatessa. Kun olet valmis oikeaan ajoon, kommentoi tämä rivi pois.
-    df = df.sample(n=50, random_state=RANDOM_SEED).reset_index(drop=True)
+    if finbert_missing.any():
+        for index in df[finbert_missing].index:
+            print(f"FinBERT: Rivi {index + 1}/{len(df)}", end="\r")
+            df.at[index, "finbert_pred"] = predict_sentiment_finbert(df.at[index, "text"])
+            
+            # Välitallennus n rivin välein
+            if (index + 1) % SAVE_INTERVAL == 0:
+                df.to_csv(CHECKPOINT_FILE, index=False)
+                
+        # Lopullinen tallennus silmukan jälkeen
+        df.to_csv(CHECKPOINT_FILE, index=False)
+        print("\nFinBERT tulokset valmiit ja tallennettu.")
+    else:
+        print("FinBERT on jo ajettu kokonaan, ohitetaan.")
+
+    # VAIHE 3: GPT-mallin testaus (Jatkettava)
+    print("\n--- Käynnistetään GPT-4o-mini luokittelu ---")
+    # Etsitään indeksit, joilta puuttuu GPT:n ennuste
+    gpt_missing = df["gpt_pred"].isna()
     
-    print(f"\nAloitetaan luokittelu {len(df)} riville...")
-    
-    finbert_preds = []
-    gpt_preds = []
-    
-    # 2. Ajetaan tekstit mallien läpi
-    for index, row in df.iterrows():
-        text = row["text"]
-        print(f"Käsitellään rivi {index + 1}/{len(df)}...", end="\r")
+    if gpt_missing.any():
+        total_tokens = 0
+        start_time = time.time()
         
-        finbert_preds.append(predict_sentiment_finbert(text))
-        gpt_preds.append(predict_sentiment_gpt(text))
+        for index in df[gpt_missing].index:
+            print(f"GPT: Rivi {index + 1}/{len(df)}", end="\r")
+            label, tokens = predict_sentiment_gpt(df.at[index, "text"])
+            df.at[index, "gpt_pred"] = label
+            total_tokens += tokens
+            
+            # Välitallennus n rivin välein
+            if (index + 1) % SAVE_INTERVAL == 0:
+                df.to_csv(CHECKPOINT_FILE, index=False)
+                
+        # Lopullinen tallennus silmukan jälkeen
+        df.to_csv(CHECKPOINT_FILE, index=False)
+        elapsed_time = time.time() - start_time
         
-    print("\nLuokittelu valmis. Siirrytään evaluaatioon.")
-    
-    # 3. Lisätään ennusteet DataFrameen tulosten tarkastelua varten
-    df["pred_finbert"] = finbert_preds
-    df["pred_gpt"] = gpt_preds
-    df.to_csv(os.path.join(RESULTS_DIR, "predictions_comparison.csv"), index=False)
-    
-    # 4. Evaluointi
+        print(f"\nGPT tulokset valmiit ja tallennettu.")
+        print(f"GPT Uusien kutsujen suoritusaika: {elapsed_time:.2f} sekuntia")
+        print(f"GPT Uudet tokenit: {total_tokens}")
+        print(f"GPT Arvioitu hinta uusista kutsuista: ${(total_tokens / 1_000_000) * 0.15:.5f}")
+    else:
+        print("GPT on jo ajettu kokonaan, ohitetaan.")
+
+    # VAIHE 4: Evaluaatio
+    print("\n--- Aloitetaan metriikoiden laskenta ---")
     true_labels = df["true_label"].tolist()
-    
-    evaluate_and_save(true_labels, finbert_preds, "finbert")
-    evaluate_and_save(true_labels, gpt_preds, "gpt-4o-mini")
-    
-    print(f"\nKaikki valmista! Vertailudata ja kuvat löytyvät kansiosta: {RESULTS_DIR}/")
+    evaluate_and_save(true_labels, df["finbert_pred"].tolist(), "finbert")
+    evaluate_and_save(true_labels, df["gpt_pred"].tolist(), "gpt-4o-mini")
 
 if __name__ == "__main__":
     main()
