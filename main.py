@@ -16,7 +16,7 @@ def main():
     os.makedirs(RESULTS_DIR, exist_ok=True)
     
     # VAIHE 1: Datan lataus ja checkpointin hallinta
-    IS_TEST_RUN = True  # Vaihda tämä Falseksi, kun 20 rivin testi näyttää hyvältä
+    IS_TEST_RUN = False  # Vaihda tämä Falseksi, kun 20 rivin testi näyttää hyvältä
     
     if os.path.exists(CHECKPOINT_FILE):
         print(f"\nLadataan aiempi välitallennus: {CHECKPOINT_FILE}")
@@ -37,12 +37,14 @@ def main():
         df["gpt_pred"] = None
         df.to_csv(CHECKPOINT_FILE, index=False)
 
+    
     # VAIHE 2: FinBERTin testaus (Jatkettava)
     print("\n--- Käynnistetään FinBERT luokittelu ---")
-    # Etsitään indeksit, joilta puuttuu FinBERTin ennuste
     finbert_missing = df["finbert_pred"].isna()
-    
+        
     if finbert_missing.any():
+        start_time_finbert = time.time()  # Ajanotto alkaa
+        
         for index in df[finbert_missing].index:
             print(f"FinBERT: Rivi {index + 1}/{len(df)}", end="\r")
             df.at[index, "finbert_pred"] = predict_sentiment_finbert(df.at[index, "text"])
@@ -50,10 +52,18 @@ def main():
             # Välitallennus n rivin välein
             if (index + 1) % SAVE_INTERVAL == 0:
                 df.to_csv(CHECKPOINT_FILE, index=False)
-                
+                    
         # Lopullinen tallennus silmukan jälkeen
         df.to_csv(CHECKPOINT_FILE, index=False)
-        print("\nFinBERT tulokset valmiit ja tallennettu.")
+        elapsed_time_finbert = time.time() - start_time_finbert  # Ajanotto päättyy
+            
+        print(f"\nFinBERT tulokset valmiit ja tallennettu.")
+        print(f"FinBERT Suoritusaika: {elapsed_time_finbert:.2f} sekuntia")
+            
+        # Tallennetaan FinBERTin metatiedot tiedostoon
+        with open(os.path.join(RESULTS_DIR, "finbert_run_stats.txt"), "w") as f:
+            f.write(f"FinBERT Suoritusaika: {elapsed_time_finbert:.2f} sekuntia\n")
+                
     else:
         print("FinBERT on jo ajettu kokonaan, ohitetaan.")
 
