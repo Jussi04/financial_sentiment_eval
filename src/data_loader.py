@@ -19,7 +19,7 @@ def load_and_preprocess_data() -> pd.DataFrame:
 
     # Ladataan data Hugging Face Datasets -kirjastosta
     try:
-            dataset = load_dataset(HF_DATASET_NAME, HF_DATASET_CONFIG, split="train")
+           dataset = load_dataset(HF_DATASET_NAME, HF_DATASET_CONFIG, split="train", trust_remote_code=True)
     except Exception as e:
             print(f"Virhe ladattaessa datasettiä Hugging Facesta: {e}")
             raise

@@ -16,18 +16,26 @@ def main():
     os.makedirs(RESULTS_DIR, exist_ok=True)
     
     # VAIHE 1: Datan lataus ja checkpointin hallinta
+    IS_TEST_RUN = True  # Vaihda tämä Falseksi, kun 20 rivin testi näyttää hyvältä
+    
     if os.path.exists(CHECKPOINT_FILE):
         print(f"\nLadataan aiempi välitallennus: {CHECKPOINT_FILE}")
         df = pd.read_csv(CHECKPOINT_FILE)
     else:
         df = load_and_preprocess_data()
-        # Satunnainen 1000 rivin otos
-        df = df.sample(n=1000, random_state=RANDOM_SEED).reset_index(drop=True)
+        
+        if IS_TEST_RUN:
+            df = df.sample(n=20, random_state=RANDOM_SEED).reset_index(drop=True)
+            print(f"\n[HUOM] Ajetaan pientestaus {len(df)} rivillä promptin varmistamiseksi.")
+        else:
+            # KANDIAJO: Satunnainen 1000 rivin otos
+            df = df.sample(n=1000, random_state=RANDOM_SEED).reset_index(drop=True)
+            print(f"\nLuotu uusi tutkimusdatasetti ({len(df)} riviä) ja välitallennus alustettu.")
+            
         # Alustetaan ennustesarakkeet tyhjillä arvoilla
         df["finbert_pred"] = None
         df["gpt_pred"] = None
         df.to_csv(CHECKPOINT_FILE, index=False)
-        print(f"\nLuotu uusi tutkimusdatasetti ({len(df)} riviä) ja välitallennus alustettu.")
 
     # VAIHE 2: FinBERTin testaus (Jatkettava)
     print("\n--- Käynnistetään FinBERT luokittelu ---")
@@ -71,6 +79,12 @@ def main():
         # Lopullinen tallennus silmukan jälkeen
         df.to_csv(CHECKPOINT_FILE, index=False)
         elapsed_time = time.time() - start_time
+        
+        # Tallennetaan ajon metatiedot tiedostoon kandia varten
+        with open(os.path.join(RESULTS_DIR, "gpt_run_stats.txt"), "w") as f:
+            f.write(f"GPT Suoritusaika: {elapsed_time:.2f} sekuntia\n")
+            f.write(f"GPT Tokenit: {total_tokens}\n")
+            f.write(f"GPT Arvioitu hinta: ${(total_tokens / 1_000_000) * 0.15:.5f}\n")
         
         print(f"\nGPT tulokset valmiit ja tallennettu.")
         print(f"GPT Uusien kutsujen suoritusaika: {elapsed_time:.2f} sekuntia")
