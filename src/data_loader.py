@@ -3,12 +3,11 @@
 import os
 import pandas as pd
 from datasets import load_dataset
-from src.config import HF_DATASET_NAME, HF_DATASET_CONFIG, LABEL_MAPPING, PROCESSED_DATA_PATH, set_seeds
+from src.config import HF_DATASET_NAME, HF_DATASET_CONFIG, LABEL_MAPPING, PROCESSED_DATA_PATH
 
 def load_and_preprocess_data() -> pd.DataFrame:
     """Lataa Financial Phrasebank -datasetin Hugging Face Datasets -kirjastosta,
     ja esikäsittelee datan."""
-    set_seeds()
 
     # Tarkistetaan, onko data jo ladattu paikallisesti
     if os.path.exists(PROCESSED_DATA_PATH):

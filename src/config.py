@@ -12,13 +12,16 @@ OPENAI_API_KEY = os.getenv("OPENAI_API_KEY")
 if not OPENAI_API_KEY:
     raise ValueError("OPENAI_API_KEY puuttuu .env-tiedostosta. Lisää se ennen ajoa.")
 
-# Toistettavuus: Kiinteä siemenluku
-RANDOM_SEED = 42
+# Tutkimuksen siemenluvut (3 kpl) ristiinvaliointia varten
+SEEDS = [42, 123, 999]
 
-def set_seeds(seed: int = RANDOM_SEED):
-    """Asettaa kiinteät siemenluvut kaikille kirjastoille toistettavuuden takaamiseksi."""
-    random.seed(seed)
-    np.random.seed(seed)
+# Few-Shot -esimerkit GPT:lle (opettaa mallille halutun tyylin ja nyanssit)
+FEW_SHOT_EXAMPLES = [
+    {"text": "Operating profit rose to EUR 12.5 mn from EUR 8.2 mn in the corresponding period in 2007.", "label": "positive"},
+    {"text": "The company expects its net sales to fall in the second quarter.", "label": "negative"},
+    {"text": "The contract is valid until the end of 2024.", "label": "neutral"}
+]
+
 
 # Tiedostopolut
 DATA_DIR = "data"
