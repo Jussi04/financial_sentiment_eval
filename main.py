@@ -9,7 +9,7 @@ from src.models.gpt_client import predict_sentiment_gpt
 from src.evaluation import evaluate_and_save
 
 SAVE_INTERVAL = 50
-IS_TEST_RUN = True  # Pidä tämä ensin True, niin ohjelma testaa putken 20 rivillä per siemen!
+IS_TEST_RUN = False  # Pidä tämä ensin True, niin ohjelma testaa putken 20 rivillä per siemen!
 SAMPLE_SIZE = 20 if IS_TEST_RUN else 1000
 
 def main():
