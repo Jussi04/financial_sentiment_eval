@@ -14,4 +14,3 @@ env/
 
 # Data ja tulokset (pidetään poissa versionhallinnasta)
 data/
-results/

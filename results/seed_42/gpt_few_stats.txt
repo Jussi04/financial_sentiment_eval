@@ -1,0 +1,3 @@
+Suoritusaika: 543.57 s
+Tokenit: 174397
+Hinta-arvio: $0.02616

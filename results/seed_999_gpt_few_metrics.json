@@ -1,0 +1,9 @@
+{
+    "accuracy": 0.946,
+    "precision_weighted": 0.9511291735867456,
+    "recall_weighted": 0.946,
+    "f1_score_weighted": 0.946640348282619,
+    "f1_score_macro": 0.9427632146510395,
+    "invalid_responses": 0,
+    "total_evaluated": 1000
+}
